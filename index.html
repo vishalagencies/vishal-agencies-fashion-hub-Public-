@@ -28,6 +28,9 @@ input,select{padding:10px;border:1px solid #ccc;border-radius:8px;max-width:100%
 <img class="brand-logo" src="IMG_20260421_104757.jpg" alt="VISHAL AGENCIES logo">  
 <h1>VISHAL AGENCIES</h1><p>TRUSTED FASHION HUB</p><p class="tagline">Since 2009 · Quality bhi, Savings bhi!</p>  
 </header><main>  
+  <section id="loginPanel" class="panel hidden"><h3>Admin Login</h3><form id="loginForm"><div class="row"><input id="email" type="email" value="rt167099@gmail.com" required></div><div class="row"><input id="password" type="password" placeholder="Password" required></div><div class="row"><button>Login</button><button type="button" id="closeLogin">Cancel</button></div></form></section>  
+<section id="adminPanel" class="panel hidden"><div class="row"><b>Admin Dashboard</b><button id="logout">Logout</button></div><h3>Add Category</h3><div class="row"><input id="newCategory" placeholder="Category name"><select id="parentCategory"><option value="">Main category</option></select><button id="addCategory">Add</button></div><h3>Upload Photos</h3><div class="row"><select id="uploadCategory"></select><input id="photoTitle" placeholder="Product name"></div><div class="row"><input id="photos" type="file" accept="image/*" multiple><button id="upload">Upload</button></div></section>  
+<h3>Categories</h3><div id="categories" class="row"></div><div class="row"><input id="search" placeholder="Search products"></div><h3 id="currentCategory">All Collections</h3><div id="products" class="grid"></div><p id="empty" class="muted">No photos uploaded yet.</p>  
 <div class="row" style="justify-content:space-between"><b>Fashion Catalogue</b><button id="adminToggle">Admin Login</button></div><div id="notice"></div>  <section class="contact">  
 <h2>Company Enquiry</h2><p>General enquiry aur latest collection ki jaankari ke liye contact karein.</p>  
 <div class="row">  
@@ -50,10 +53,7 @@ input,select{padding:10px;border:1px solid #ccc;border-radius:8px;max-width:100%
 <a class="action call" href="tel:+917722041119">Call Salesman</a><a class="action whatsapp" href="https://wa.me/917722041119" target="_blank" rel="noopener">WhatsApp</a></div></article>  
 <article class="branch"><h3>Ahmedabad</h3><p class="small">7722041114</p><div class="branch-actions">  
 <a class="action call" href="tel:+917722041114">Call Salesman</a><a class="action whatsapp" href="https://wa.me/917722041114" target="_blank" rel="noopener">WhatsApp</a></div></article>  
-</div></section>  <section id="loginPanel" class="panel hidden"><h3>Admin Login</h3><form id="loginForm"><div class="row"><input id="email" type="email" value="rt167099@gmail.com" required></div><div class="row"><input id="password" type="password" placeholder="Password" required></div><div class="row"><button>Login</button><button type="button" id="closeLogin">Cancel</button></div></form></section>  
-<section id="adminPanel" class="panel hidden"><div class="row"><b>Admin Dashboard</b><button id="logout">Logout</button></div><h3>Add Category</h3><div class="row"><input id="newCategory" placeholder="Category name"><select id="parentCategory"><option value="">Main category</option></select><button id="addCategory">Add</button></div><h3>Upload Photos</h3><div class="row"><select id="uploadCategory"></select><input id="photoTitle" placeholder="Product name"></div><div class="row"><input id="photos" type="file" accept="image/*" multiple><button id="upload">Upload</button></div></section>  
-<h3>Categories</h3><div id="categories" class="row"></div><div class="row"><input id="search" placeholder="Search products"></div><h3 id="currentCategory">All Collections</h3><div id="products" class="grid"></div><p id="empty" class="muted">No photos uploaded yet.</p>  
-</main>  
+</div></section>main>  
 <script type="module">  
 import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';  
 const db=createClient('https://quitkgavnwcmfljbzgjx.supabase.co','sb_publishable_K-v8hVhyXGz2qOgGaiBHmQ_WEVU3dWs');  
