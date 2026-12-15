@@ -26,4 +26,59 @@ $('logout').onclick=async()=>{await db.auth.signOut();session=null;ui();render()
 $('addCategory').onclick=async()=>{if(!admin())return;let name=$('newCategory').value.trim(),parent=$('parentCategory').value||null;if(!name)return;let{error}=await db.from('categories').insert({name,parent_id:parent?Number(parent):null});if(error)return msg(error.message);$('newCategory').value='';msg('Category added');await categories()};
 $('upload').onclick=async()=>{if(!admin())return;let files=[...$('photos').files],cat=Number($('uploadCategory').value);if(!files.length||!cat)return msg('Select category and photos');for(let f of files){let path=cat+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');let{error}=await db.storage.from(BUCKET).upload(path,f,{contentType:f.type});if(error){msg(error.message);continue}let r=await db.from('products').insert({title:$('photoTitle').value.trim()||f.name,category_id:cat,image_path:path});if(r.error)msg(r.error.message)}$('photos').value='';msg('Upload complete');await products()};
 $('search').oninput=render;db.auth.getSession().then(({data})=>{session=data.session;ui()});db.auth.onAuthStateChange((_e,s)=>{session=s;ui();render()});await categories();await products();
+
+// PHOTO VIEWER WITH ZOOM
+const photoViewer = document.createElement('div');
+photoViewer.id = 'photoViewer';
+photoViewer.innerHTML = `
+  <button id="photoClose">✕</button>
+  <button id="photoMinus">−</button>
+  <button id="photoPlus">+</button>
+  <button id="photoReset">Reset</button>
+  <img id="largePhoto">
+`;
+photoViewer.style.cssText = `
+  display:none; position:fixed; inset:0; z-index:99999;
+  background:rgba(0,0,0,.96); align-items:center;
+  justify-content:center; flex-direction:column;
+`;
+document.body.appendChild(photoViewer);
+
+const largePhoto = photoViewer.querySelector('#largePhoto');
+largePhoto.style.cssText =
+  'max-width:95%;max-height:78%;object-fit:contain;transform:scale(1);transition:transform .15s;';
+
+let photoZoom = 1;
+
+function updatePhotoZoom() {
+  largePhoto.style.transform = 'scale(' + photoZoom + ')';
+}
+
+document.addEventListener('click', function(e) {
+  if (e.target.tagName === 'IMG' && !photoViewer.contains(e.target)) {
+    largePhoto.src = e.target.src;
+    photoZoom = 1;
+    updatePhotoZoom();
+    photoViewer.style.display = 'flex';
+  }
+});
+
+photoViewer.querySelector('#photoClose').onclick = () => {
+  photoViewer.style.display = 'none';
+};
+
+photoViewer.querySelector('#photoPlus').onclick = () => {
+  photoZoom = Math.min(photoZoom + 0.25, 4);
+  updatePhotoZoom();
+};
+
+photoViewer.querySelector('#photoMinus').onclick = () => {
+  photoZoom = Math.max(photoZoom - 0.25, 1);
+  updatePhotoZoom();
+};
+
+photoViewer.querySelector('#photoReset').onclick = () => {
+  photoZoom = 1;
+  updatePhotoZoom();
+};
 </script></body></html>
