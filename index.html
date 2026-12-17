@@ -104,6 +104,108 @@ async function saveContacts(){
  renderPublicContacts();loadContactEditor();msg('Company enquiry aur branch details save ho gayi hain.');
 }
 
+function isRootCategory(c){
+ const pid=c.parent_id;
+ return pid===null||pid===undefined||pid===''||pid===0||pid==='0'||!cats.some(parent=>String(parent.id)===String(pid));
+}
+function rootCategories(){
+ const roots=cats.filter(isRootCategory);
+ // If the database has legacy/inconsistent parent IDs, never leave the customer screen blank.
+ return roots.length?roots:cats;
+}
+async function categories(){
+ let result=await db.from('categories').select('id,name,parent_id,sort_order').order('sort_order',{ascending:true,nullsFirst:false});
+ if(result.error){
+  // Compatibility fallback for older category tables without sort_order.
+  result=await db.from('categories').select('id,name,parent_id');
+ }
+ if(result.error){cats=[];renderCustomerNavigation();$('navHint').textContent='Categories load nahi hui: '+result.error.message;msg('Categories load nahi hui: '+result.error.message);return}
+ cats=(result.data||[]).map(c=>({...c,id:String(c.id),parent_id:c.parent_id===null||c.parent_id===undefined||c.parent_id===''?null:String(c.parent_id)}));
+ renderCustomerNavigation();
+ $('parentCategory').innerHTML='<option value="">Main category</option>'+rootCategories().map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ $('uploadCategory').innerHTML=cats.map(c=>`<option value="${c.id}">${c.parent_id?'— ':''}${esc(c.name)}</option>`).join('');
+ renderCategoryManager();
+}
+function renderCustomerNavigation(){
+ const host=$('categories');host.innerHTML='';
+ $('products').classList.add('hidden');$('productToolbar').classList.add('hidden');$('empty').classList.add('hidden');
+ if(view==='main'){
+  $('navTitle').textContent='Select Your Fashion Category';
+  $('navHint').textContent='Apni pasand ki fashion category select karein.';
+  rootCategories().forEach(c=>{
+   let b=document.createElement('button');b.className='category-tile';b.textContent=c.name;b.onclick=()=>openMainCategory(c.id);host.append(b);
+  });
+  if(!cats.length){let note=document.createElement('p');note.className='muted';note.textContent='Abhi categories available nahi hain. Admin se categories add karwayein.';host.append(note)}
+ }else if(view==='sub'){
+  let parent=cats.find(c=>String(c.id)===String(selectedMain));
+  $('navTitle').textContent=parent?parent.name:'Select Category';
+  $('navHint').textContent='Ab apni pasand ki collection select karein.';
+  let back=document.createElement('button');back.className='back-button';back.textContent='← All Fashion Categories';back.onclick=goToMain;host.append(back);
+  cats.filter(c=>String(c.parent_id)===String(selectedMain)).forEach(c=>{
+   let b=document.createElement('button');b.className='category-tile';b.textContent=c.name;b.onclick=()=>choose(c.id);host.append(b);
+  });
+  if(!cats.some(c=>String(c.parent_id)===String(selectedMain))){
+   let note=document.createElement('p');note.className='muted';note.textContent='Is fashion category mein abhi subcategories add nahi hain.';host.append(note);
+  }
+ }else if(view==='products'){
+  host.innerHTML='';
+  $('navTitle').textContent='';$('navHint').textContent='';
+  $('productToolbar').classList.remove('hidden');
+  $('currentCategory').textContent=cats.find(c=>String(c.id)===String(active))?.name||'Products';
+  $('products').classList.remove('hidden');
+ }
+}
+function openMainCategory(id){selectedMain=id;active=null;view='sub';items=[];renderCustomerNavigation()}
+function goToMain(){selectedMain=null;active=null;view='main';items=[];renderCustomerNavigation()}
+function renderCategoryManager(){let host=$('categoryManager');if(!host)return;host.innerHTML='';cats.forEach(c=>{let siblings=cats.filter(x=>(x.parent_id||null)===(c.parent_id||null)).sort((a,b)=>(a.sort_order??999999)-(b.sort_order??999999));let i=siblings.findIndex(x=>x.id===c.id);let row=document.createElement('div');row.className='manage-item';let name=document.createElement('div');name.className='manage-name';name.textContent=(c.parent_id?'↳ ':'')+c.name;let actions=document.createElement('div');actions.className='manage-actions';let edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.onclick=()=>editCategory(c);let up=document.createElement('button');up.className='secondary';up.textContent='↑';up.disabled=i===0;up.onclick=()=>moveCategory(c,-1);let down=document.createElement('button');down.className='secondary';down.textContent='↓';down.disabled=i===siblings.length-1;down.onclick=()=>moveCategory(c,1);let del=document.createElement('button');del.className='danger';del.textContent='Delete';del.onclick=()=>deleteCategory(c);actions.append(edit,up,down,del);row.append(name,actions);host.append(row)})}
+async function editCategory(c){let n=prompt('Category ka naya naam:',c.name);if(n===null)return;n=n.trim();if(!n)return msg('Category name khali nahi ho sakta.');let{error}=await db.from('categories').update({name:n}).eq('id',c.id);if(error)return msg('Update failed: '+error.message);msg('Category name updated');await categories()}
+async function moveCategory(c,dir){let a=cats.filter(x=>(x.parent_id||null)===(c.parent_id||null)).sort((x,y)=>(x.sort_order??999999)-(y.sort_order??999999));let i=a.findIndex(x=>x.id===c.id),j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];for(let k=0;k<a.length;k++){let{error}=await db.from('categories').update({sort_order:k+1}).eq('id',a[k].id);if(error)return msg('Order update failed: '+error.message)}await categories();msg('Category order updated')}
+async function deleteCategory(c){let{count:cc,error:ce}=await db.from('categories').select('id',{count:'exact',head:true}).eq('parent_id',c.id);if(ce)return msg(ce.message);let{count:pc,error:pe}=await db.from('products').select('id',{count:'exact',head:true}).eq('category_id',c.id);if(pe)return msg(pe.message);if((cc||0)>0||(pc||0)>0)return msg('Is category mein subcategories ya products hain. Pehle unhe move/delete karein.');if(!confirm('Delete category '+c.name+'?'))return;let{error}=await db.from('categories').delete().eq('id',c.id);if(error)return msg('Delete failed: '+error.message);if(active===c.id)active=null;await categories();renderCustomerNavigation();await loadContacts();msg('Category deleted')}
+async function choose(id){active=id;view='products';$('search').value='';renderCustomerNavigation();await products()}
+async function products(){
+ if(view!=='products'||active===null)return;
+ let{data,error}=await db.from('products').select('id,title,category_id,image_path').eq('category_id',active).order('created_at',{ascending:false});
+ if(error)return msg(error.message);items=data||[];render();
+}
+function render(){
+ let host=$('products');host.innerHTML='';
+ if(view!=='products'){host.classList.add('hidden');$('empty').classList.add('hidden');return}
+ host.classList.remove('hidden');
+ let term=$('search').value.toLowerCase();
+ let list=items.filter(p=>(p.title||'').toLowerCase().includes(term));
+ $('empty').classList.toggle('hidden',list.length>0);
+ list.forEach(p=>{
+  let u=db.storage.from(BUCKET).getPublicUrl(p.image_path).data.publicUrl;
+  let card=document.createElement('div');card.className='card';
+  let img=document.createElement('img');img.src=u;img.loading='lazy';
+  let meta=document.createElement('div');meta.className='meta';
+  meta.innerHTML='<b>'+esc(p.title||'Fashion item')+'</b>';
+  if(admin()){
+   let e=document.createElement('button');e.className='secondary';e.textContent='Edit';e.onclick=()=>editProduct(p);
+   let d=document.createElement('button');d.className='danger';d.textContent='Delete';d.onclick=()=>del(p);meta.append(e,d);
+  }
+  card.append(img,meta);host.append(card);
+ });
+}
+async function editProduct(p){let title=prompt('Product ka naya naam:',p.title||'');if(title===null)return;title=title.trim();if(!title)return msg('Product name khali nahi ho sakta.');let opts=cats.map(c=>c.id+': '+(c.parent_id?'— ':'')+c.name).join('\n');let id=prompt('Nayi category ka ID likhein:\n'+opts,String(p.category_id));if(id===null)return;let category_id=Number(id);if(!cats.some(c=>c.id===category_id))return msg('Sahi category ID enter karein.');let{error}=await db.from('products').update({title,category_id}).eq('id',p.id);if(error)return msg('Product update failed: '+error.message);msg('Product updated');await products()}
+async function del(p){if(!confirm('Delete this photo?'))return;let{error:e}=await db.storage.from(BUCKET).remove([p.image_path]);if(e)return msg(e.message);let{error}=await db.from('products').delete().eq('id',p.id);if(error)return msg(error.message);msg('Photo deleted');await products()}
+$('adminToggle').onclick=()=>{if(admin())$('adminPanel').classList.toggle('hidden');else $('loginPanel').classList.toggle('hidden')};$('closeLogin);
+}
+function loadContactEditor(){let d=contactSettings||defaultContacts;$('enquiryPhone').value=d.enquiry?.phone||'';$('enquiryWhatsapp').value=d.enquiry?.whatsapp||'';$('enquiryText').value=d.enquiry?.message||'';renderBranchEditor()}
+async function loadContacts(){
+ const{data,error}=await db.from('site_settings').select('value').eq('key','contacts').maybeSingle();
+ if(error){contactSettings=JSON.parse(JSON.stringify(defaultContacts));renderPublicContacts();if(admin())msg('Contact settings table abhi Supabase mein setup nahi hui hai. SQL setup zaroori hai.');return}
+ contactSettings=data?.value||JSON.parse(JSON.stringify(defaultContacts));renderPublicContacts();if(admin())loadContactEditor();
+}
+async function saveContacts(){
+ if(!admin())return;
+ contactSettings.enquiry={phone:$('enquiryPhone').value.trim(),whatsapp:$('enquiryWhatsapp').value.trim(),message:$('enquiryText').value.trim()};
+ contactSettings.branches=(contactSettings.branches||[]).map(b=>({name:String(b.name||'').trim(),phones:(b.phones||[]).map(cleanNumber).filter(Boolean)})).filter(b=>b.name);
+ const{error}=await db.from('site_settings').upsert({key:'contacts',value:contactSettings},{onConflict:'key'});
+ if(error)return msg('Save nahi hua: '+error.message);
+ renderPublicContacts();loadContactEditor();msg('Company enquiry aur branch details save ho gayi hain.');
+}
+
 async function categories(){
  let{data,error}=await db.from('categories').select('id,name,parent_id,sort_order').order('sort_order',{ascending:true,nullsFirst:false});
  if(error)return msg(error.message);
