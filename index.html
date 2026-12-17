@@ -64,7 +64,7 @@ function renderPublicContacts(){
  let out=`<section class="contact"><h2>Company Enquiry</h2><p>${esc(e.message||'')}</p><div class="row">`;
  if(e.phone)out+=`<a class="action call" href="tel:+91${cleanNumber(e.phone)}">☎ Call: ${esc(e.phone)}</a>`;
  if(e.whatsapp)out+=`<a class="action whatsapp" href="https://wa.me/91${cleanNumber(e.whatsapp)}?text=Namaste%20Vishal%20Agencies%2C%20mujhe%20catalogue%20ke%20baare%20mein%20jaankari%20chahiye." target="_blank" rel="noopener">WhatsApp Enquiry</a>`;
- out+='</div></section><section class="contact"><h2>Contact Your Branch Salesman</h2><p>Apni branch select karke salesman ko direct call ya WhatsApp karein.</p><div class="branch-grid">';
+ out+='</div></section><section class="contact"><h2>Contact Your Branch Marketing Person</h2><p>Apni branch select karke salesman ko direct call ya WhatsApp karein.</p><div class="branch-grid">';
  (d.branches||[]).forEach(b=>{let ns=(b.phones||[]).filter(Boolean);out+=`<article class="branch"><h3>${esc(b.name)}</h3><p class="small">${ns.map(esc).join(' / ')}</p><div class="branch-actions">`;ns.forEach(n=>{let tail=esc(n.slice(-4));out+=`<a class="action call" href="tel:+91${cleanNumber(n)}">Call ${tail}</a><a class="action whatsapp" href="https://wa.me/91${cleanNumber(n)}" target="_blank" rel="noopener">WhatsApp ${tail}</a>`});out+='</div></article>'});
  out+='</div></section>';host.innerHTML=out;
 }
