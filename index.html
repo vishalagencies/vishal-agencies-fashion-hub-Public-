@@ -42,7 +42,25 @@ input,select{padding:10px;border:1px solid #ccc;border-radius:8px;max-width:100%
 
 
 <section id="loginPanel" class="panel hidden"><h3>Admin Login</h3><form id="loginForm"><div class="row"><input id="email" type="email" value="rt167099@gmail.com" required></div><div class="row"><input id="password" type="password" placeholder="Password" required></div><div class="row"><button>Login</button><button type="button" id="closeLogin">Cancel</button></div></form></section>
-<section id="adminPanel" class="panel hidden"><div class="row"><b>Admin Dashboard</b><button id="logout">Logout</button></div><h3>Add Category</h3><div class="row"><input id="newCategory" placeholder="Category name"><select id="parentCategory"><option value="">Main category</option></select><button id="addCategory">Add</button></div><h3>Manage Categories</h3><p class="muted">Category rename, order change aur delete yahan se karein. Jis category mein products ya subcategories hain, use delete karne se pehle unhe move/delete karein.</p><div id="categoryManager" class="manage-list"></div><h3>Manage Company Enquiry & Branches</h3>
+
+<form id="loginForm">
+  <h3>Admin Login</h3>
+  <div class="row">
+    <input id="email" type="email"
+      value="rt167099@gmail.com"
+      placeholder="Admin Email" required>
+  </div>
+  <div class="row">
+    <input id="password" type="password"
+      placeholder="Password" required>
+  </div>
+  <div class="row">
+    <button type="submit">Login</button>
+    <button type="button" id="closeLogin">Cancel</button>
+  </div>
+</form>
+</section>
+  <section id="adminPanel" class="panel hidden"><div class="row"><b>Admin Dashboard</b><button id="logout">Logout</button></div><h3>Add Category</h3><div class="row"><input id="newCategory" placeholder="Category name"><select id="parentCategory"><option value="">Main category</option></select><button id="addCategory">Add</button></div><h3>Manage Categories</h3><p class="muted">Category rename, order change aur delete yahan se karein. Jis category mein products ya subcategories hain, use delete karne se pehle unhe move/delete karein.</p><div id="categoryManager" class="manage-list"></div><h3>Manage Company Enquiry & Branches</h3>
 <p class="muted">Yahan company enquiry number aur har branch ka naam/phone number badal sakte hain. Save karne par customers ko bhi nayi details dikhenगी.</p>
 <div class="panel">
 <h4>Company Enquiry</h4>
